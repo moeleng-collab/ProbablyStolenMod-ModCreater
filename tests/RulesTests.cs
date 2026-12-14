@@ -23,6 +23,7 @@ internal static class RulesTests
         PowerBilling_OnlyChargesForActiveUnblockedWork();
         WorkingPowerDraw_MatchesVanillaModuleCalculations();
         Cancel_RefundsAllMaterials();
+        ControlClick_IgnoredOnlyWhenWorkingWithProgress();
         Failure_UsesTierRates();
         Stock_UsesDesignedPercentsAndDayGates();
         Stock_JacksonOfferUsesIndependentPlacementRolls();
@@ -210,6 +211,18 @@ internal static class RulesTests
     {
         AssertEqual(true, ModuleCrafterRules.ConsumeMaterialsOnCompletionOnly);
         AssertEqual(true, ModuleCrafterRules.RefundAllMaterialsOnCancel);
+    }
+
+    private static void ControlClick_IgnoredOnlyWhenWorkingWithProgress()
+    {
+        // Idle: leftover progress must not block Start or change Cancel.
+        AssertEqual(false, ModuleCrafterRules.ShouldIgnoreControlClick(false, 0));
+        AssertEqual(false, ModuleCrafterRules.ShouldIgnoreControlClick(false, 46));
+        // Working, just started (current 0): existing behavior, Cancel still works.
+        AssertEqual(false, ModuleCrafterRules.ShouldIgnoreControlClick(true, 0));
+        // Working with progress: both clicks ignored.
+        AssertEqual(true, ModuleCrafterRules.ShouldIgnoreControlClick(true, 1));
+        AssertEqual(true, ModuleCrafterRules.ShouldIgnoreControlClick(true, 46));
     }
 
     private static void Failure_UsesTierRates()

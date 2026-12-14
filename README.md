@@ -2,7 +2,7 @@
 
 Probably Stolen 正式版 0.46D 的独立玩法模组：用配方芯片和材料制造、强化模组，并围绕专精、专用效果和王尔德人脉形成经营路线。
 
-当前版本为 **3.0.1**。清单 ID 为 `module_crafter`，Steam Workshop ID 为 `3840773884`。本项目不合并进 Next Opening: Suppliers & Odin，也不复用其工坊项目。
+当前版本为 **3.0.2**。清单 ID 为 `module_crafter`，Steam Workshop ID 为 `3840773884`。本项目不合并进 Next Opening: Suppliers & Odin，也不复用其工坊项目。
 
 ## 3.0 当前实现
 

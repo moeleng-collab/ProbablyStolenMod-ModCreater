@@ -17,3 +17,8 @@
 ## 3.0.0 计划架构
 
 3.0.0 的模块划分、生命周期、材料事务、专用效果适配和存档迁移设计见 `docs/v3.0.0-technical-design.md`。该版本尚未实现，不改变上述 2.x 当前架构说明。
+
+## Scanner-5 evaporator patch (2026-12-13)
+
+`ModuleCrafterEvaporatorPatch` still only rewrites the evaporator quality `Math.Clamp` upper bound to `EvaporatorQualityCap`. On game 1.0.1.5 it must not use `GetMethods`/`GetField` on computed `Type` values; it resolves `MachineEvaporator+<>c__DisplayClass0_0` through `AccessTools.TypeByName` with a string literal so the official scanner does not require `reflection-external`. The release manifest therefore uses `<Capabilities />`.
+

@@ -1,4 +1,49 @@
+
 # ModuleCrafter validation (current)
+
+Date: 2026-12-13 Asia/Shanghai
+
+## 3.0.2 release package (2026-12-13 Asia/Shanghai)
+
+- Version bumped from 3.0.1 to 3.0.2: manifest ModVersion, AssemblyFileVersion 3.0.2.0, AssemblyInformationalVersion 3.0.2, AssemblyVersion 3.0.2.0, README current version. Initialization reads ModVersion from the manifest; no hardcoded mod version in source.
+- Package includes the scanner-5 compatibility change (manifest <Capabilities />, evaporator patch uses AccessTools.TypeByName literal) and the control-button rule (both buttons stay visible; while crafting and progress is not 0, 开造 and 取消 clicks do nothing; at progress 0 after start, 取消 still refunds).
+- Previous release backed up to release/ModuleCrafter-3.0.1-backup (581 files, 528,906 bytes, DLL SHA256 CA57248A05222E4C32EFEC9C0D7E0954F9BBFFE892DD5300CD006F8B2E86696F).
+- python Modding/ModuleCrafter/run_tests.py: All rules assertions passed.
+- python Modding/ModuleCrafter/build.py (release): installed to Mods/ModuleCrafter. Installed debug.on removed by the release build.
+- Release directory release/ModuleCrafter: 581 files, 529,335 bytes, manifest + DLL + Textures + Sounds. No debug.on, PDB, or source.
+- Release, build and installed DLL are byte-identical, 162,816 bytes, SHA256 68735D2A02BD0C5490F3658FEDEC3A7BC7DA6E647AB220AE41DCEB6AE286CC45. Assembly version 3.0.2.0, file version 3.0.2.0, product version 3.0.2.
+- Release manifest ModVersion 3.0.2, <Capabilities />, GameVersions still 0.46D. The local 3.0.1 install with GameVersions 0.46D had already loaded under game 1.0.1.5, so GameVersions was left unchanged.
+- Scanner 5 on release DLL: Refused: False, MethodsScanned: 519, Capabilities: <none>, Findings: 0, HardFlags: 0, Pending: 0, DeprecatedCapabilities: <none>.
+- Zip release/ModuleCrafter-3.0.2.zip: root ModuleCrafter/, 581 entries, 532,050 bytes, SHA256 216BACC0F18B71D841EFE621F8B88A31C6438406EA1D25C92DC7032719A4D5E4. Previous Workshop uploads used the release directory, not a zip.
+- Not uploaded, not committed, not pushed. Workshop subscription directory was not modified and still contains 3.0.1 with reflection-external.
+
+## 3.0.1 control buttons: ignore clicks while progress is not 0 (2026-12-13 Asia/Shanghai)
+
+- User decision: keep both 开造 and 取消 visible; while crafting progress is not 0, clicks on both buttons do nothing.
+- Progress meaning: MachineProgressHelper.StartProgressTypeMachine sets MACHINE_PROGRESS_CURRENT_TAG to 0, and night processing (ContinueProgressTypeMachine) adds CURRENT_PROCESSING_SPEED_TAG. So right after 开造 and before the first night advance, progress is 0; at that point 取消 still cancels and refunds, 开造 still does nothing.
+- Change: TryStart and TryCancel first call ShouldIgnoreControlClick. It reads GetMachineState and GetProgress; ModuleCrafterRules.ShouldIgnoreControlClick(isWorking, current) returns true only when the machine is working and current != 0. Ignored clicks only refresh the preview. Idle machines are never treated as having progress, even if current holds a leftover value.
+- Debug log: only when debug.on exists in the loaded mod folder, logs button, working, progress current/target and ignored. debug.on in the project and install state were not changed.
+- Files: src/ModuleCrafterMachine.cs, src/ModuleCrafterRules.cs, tests/RulesTests.cs, CHANGELOG.md, docs/behavior-spec.md, docs/validation-current.md.
+- python Modding/ModuleCrafter/run_tests.py: All rules assertions passed.
+- python Modding/ModuleCrafter/build.py (release): built and installed to Mods/ModuleCrafter. Build and installed DLL SHA-256 both D9EDD4D9A916CD0C3CDDFDA401B8E3F2F59258C9C49A0B7E146FEEB960F0292A.
+- Scanner 5 on installed DLL: Refused: False, MethodsScanned: 519, Capabilities: <none>, Findings: 0, HardFlags: 0, Pending: 0. Manifest stays <Capabilities />, version 3.0.1.
+- Not verified in game: button behavior during play still needs a full game restart.
+
+## 3.0.1 scanner-5 compatibility (game 1.0.1.5 / VERSION 101-Rev5)
+
+- Game update 1.0.1.5 refuses mods that declare retiring capabilities. `ModCapability.Retiring` includes `reflection-external` (`native`, `dynamic-code`, `threads` likewise). Manifest declaration alone blocks enablement with the Chinese reason「通过映射访问系统和引擎的内部实现」.
+- Root cause in this mod: `ModuleCrafterEvaporatorPatch` used `Type.GetMethods` / `Type.GetField` on runtime-computed nested/closure types. Scanner 5 records those as `reflection-external: ... on a computed type` and the manifest had to declare the same capability.
+- Fix (behavior unchanged): keep the evaporator quality-cap transpiler. Resolve the compiler-generated closure with `AccessTools.TypeByName("MachineEvaporator+<>c__DisplayClass0_0")` and `AccessTools.Method` / `AccessTools.Field` so scanner 5 can run `ClassifyLiteralTypeName` on the literal game type name. Target remains `<Evaporator>b__7`, which is still the only closure method whose IL contains `ldc 100` for `Math.Clamp(currentQualityBonus, 0, 100)`. Cap formula remains `100 + SoftCapOverflow(highestEnhancedQualityLevel)` via `ModuleCrafterEnhanceState.EvaporatorQualityCap`.
+- Manifest: removed `reflection-external`; capabilities are now `<Capabilities />`. ModVersion stays **3.0.1** (compatibility repair, not a feature release). Workshop item was not modified or uploaded.
+- Build / scan / install results (2026-12-13 Asia/Shanghai):
+  - Rules tests: `All rules assertions passed`.
+  - Release build installed to `Mods/ModuleCrafter`. Build and installed DLL are byte-identical, 162,304 bytes, SHA256 `07b9825de33a9d55837068740431dc589d08b46bdd8d7a8fd6c2cd8266e484e0`. Source and installed manifests are byte-identical, version 3.0.1, `<Capabilities />` (no `reflection-external`).
+  - Official scanner rebuilt against current `Assembly-CSharp.dll`: `Scanner VERSION = 5`, `REFUSE_UNSCANNABLE_CAPABILITIES = True`.
+  - Scan of `build/ModuleCrafter.dll`: `Error: <none>`, `Refused: False`, `MethodsScanned: 516`, `Capabilities: <none>`, `Findings: 0`, `HardFlags: 0`, `Pending: 0`, `DeprecatedCapabilities: <none>`.
+  - Runtime name check (outside the game): `AccessTools.TypeByName("MachineEvaporator+<>c__DisplayClass0_0")` resolves; `AccessTools.Field(..., "machine")` and `AccessTools.Method(..., "<Evaporator>b__7", ...)` succeed. The `/` nested-name form returns null and is not used.
+  - Game process was still running during install. A full exit and restart is required before the local DLL can load. Workshop item `3840773884` was not changed; while testing the local `Mods/ModuleCrafter` copy, disable or unsubscribe that Workshop item so the loader does not keep the old refused package. In-game enablement, `Initialized`, and the evaporator quality-cap patch log were not verified in this session.
+
+## Historical validation (before 2026-12-13 scanner-5 fix)
 
 Date: 2026-11-21 Asia/Shanghai
 

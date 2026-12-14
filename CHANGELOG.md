@@ -1,5 +1,26 @@
 # Changelog
 
+## 3.0.2 — 2026-12-13
+
+- 适配游戏 1.0.1.5 扫描器 5：去掉已禁用的映射／反射权限 `reflection-external`，清单改为 `<Capabilities />`。蒸发器补丁改为用 `AccessTools.TypeByName` 的字面量类型名定位质量上限闭包，蒸发器强化后的质量上限不变（仍为 `100 + SoftCapOverflow`）。
+- 「开造」和「取消」两个按钮都继续显示。制造中且进度不为 0 时，两个按钮点击都无效：不开始新制造，不取消，不退料。刚开工、进度仍为 0 时，「取消」仍可取消并退回材料。
+- 版本号由 3.0.1 升为 3.0.2。本包供用户自行上传到 Steam Workshop，本次未上传。
+
+## 3.0.1 (control buttons - 2026-12-13)
+
+- 用户决定：「开造」和「取消」两个按钮都继续显示，不隐藏、不禁用；在制造进度不为 0 的时候，两个按钮点击都无效。
+- 实现：点击时若机器处于制造中（MACHINE_STATE_TAG = STATE_WORKING），且 MachineProgressHelper.GetProgress 的 current 不为 0，则「开造」和「取消」都直接返回，只刷新预览，不开始新制造、不取消、不退料、不改锁定状态。
+- 进度为 0 时保持原行为：刚点「开造」后 StartProgressTypeMachine 把 current 设为 0，夜间推进前进度为 0，此时「取消」仍可取消并退料，「开造」仍无效。未开工时即使 current 有残留也不算进度不为 0，「开造」按原规则开始，「取消」仍无效。
+- 新增受 debug.on 控制的调试日志，记录点击的按钮、是否在制造中、当前进度和是否忽略点击。发布构建不附带 debug.on。
+- 版本保持 3.0.1；未打包、未上传。
+
+## 3.0.1 (compatibility note — game 1.0.1.5 / scanner 5)
+
+- Removed the `reflection-external` capability declaration so the mod can enable under scanner 5 (retiring capabilities are refused by the loader).
+- Rewrote `ModuleCrafterEvaporatorPatch` to locate the evaporator quality closure via `AccessTools.TypeByName` / `AccessTools.Method` / `AccessTools.Field` with literal type and member names. Evaporator enhanced quality soft-cap behavior is unchanged (`100 + SoftCapOverflow`).
+- Version number intentionally kept at 3.0.1; no Workshop upload in this repair.
+
+
 ## 3.0.1 — 2026-11-21
 
 - 完成 3.0 实机反馈修复：遗传学材料文本、控制栏组件名称、电池放入与替换、特殊模组目录价和无效 V0 快照、强化售价曲线、专用效果预览、通用组件堆叠和 3×2 占位。

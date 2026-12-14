@@ -507,6 +507,14 @@ public static class ModuleCrafterRules
 
     public static bool ConsumeMaterialsOnCompletionOnly => true;
 
+    // Start and Cancel stay visible. Once a running job has progress other than 0,
+    // both clicks do nothing. An idle machine may keep a leftover current value,
+    // so the progress check only applies while the machine is working.
+    public static bool ShouldIgnoreControlClick(bool isWorking, int currentProgress)
+    {
+        return isWorking && currentProgress != 0;
+    }
+
     public static bool RefundAllMaterialsOnCancel => true;
 
     public static bool RollSuccess(int successPercent, Func<int, int> nextExclusive)

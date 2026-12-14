@@ -347,6 +347,12 @@ public static class ModuleCrafterMachine
         GameGridInventory materials,
         GameSlotInventory output)
     {
+        if (ShouldIgnoreControlClick(machine, "start"))
+        {
+            RefreshPreview(machine, preview, chip, materials, output);
+            return;
+        }
+
         if (machine == null || IsWorking(machine))
         {
             RefreshPreview(machine, preview, chip, materials, output);
@@ -406,6 +412,12 @@ public static class ModuleCrafterMachine
         GameGridInventory materials,
         GameSlotInventory output)
     {
+        if (ShouldIgnoreControlClick(machine, "cancel"))
+        {
+            RefreshPreview(machine, preview, chip, materials, output);
+            return;
+        }
+
         if (machine == null || !IsWorking(machine))
         {
             RefreshPreview(machine, preview, chip, materials, output);
@@ -1297,6 +1309,46 @@ public static class ModuleCrafterMachine
                 yield return item;
             }
         }
+    }
+
+    // Both buttons stay visible. A click is ignored only while a job is running
+    // and its progress (MachineProgressHelper.GetProgress current) is not 0.
+    // Starting sets current to 0, so a job that has not advanced a night can still be cancelled.
+    private static bool ShouldIgnoreControlClick(GameItem machine, string button)
+    {
+        if (machine == null)
+        {
+            return false;
+        }
+
+        bool working = IsWorking(machine);
+        (int current, int target) = MachineProgressHelper.GetProgress(machine);
+        bool ignored = ModuleCrafterRules.ShouldIgnoreControlClick(working, current);
+        LogControlClick(button, working, current, target, ignored);
+        return ignored;
+    }
+
+    private static void LogControlClick(string button, bool working, int current, int target, bool ignored)
+    {
+        bool debugOn;
+        try
+        {
+            debugOn = ModHelper.ModFileExists(ModuleCrafterMod.ManifestId, "debug.on");
+        }
+        catch
+        {
+            debugOn = false;
+        }
+
+        if (!debugOn)
+        {
+            return;
+        }
+
+        ModuleCrafterMod.LogMsg("[debug] Control click: button=" + button
+            + ", working=" + working
+            + ", progress=" + current + "/" + target
+            + ", ignored=" + ignored + ".");
     }
 
     private static bool IsWorking(GameItem machine)
