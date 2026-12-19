@@ -3,7 +3,7 @@
   <ID>module_crafter</ID>
   <Name>模组制造机</Name>
   <Author>ModuleCrafter</Author>
-  <ModVersion>3.0.2</ModVersion>
+  <ModVersion>3.0.3</ModVersion>
   <Description>新增模组制造商专精、28 种模组制造与强化、主题／通用双配方、通用制造组件、王尔德升级和旧存档迁移。</Description>
   <GameVersions>
     <Version>0.46D</Version>

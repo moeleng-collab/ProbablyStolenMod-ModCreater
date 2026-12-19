@@ -234,6 +234,7 @@ public static class ModuleCrafterIds
     public const string ChipTag = "MODULE_CRAFTER_CHIP_TAG";
     public const string ChipPrefix = "module_crafter_chip_";
     public const string Electronic = "common_electronic";
+    public const string ElectronicTray = "common_electronic_tray";
     public const string Battery = "energy_credit";
     public const string Performance = "system_module_performance";
     public const string Efficiency = "system_module_efficiancy";
@@ -757,6 +758,16 @@ public static class ModuleCrafterRules
         return itemId == ModuleCrafterIds.Corrupt || itemId == ModuleCrafterIds.Ruined;
     }
 
+    public static bool IsElectronicTrayId(string itemId)
+    {
+        return itemId == ModuleCrafterIds.ElectronicTray;
+    }
+
+    public static string EffectiveElectronicMaterialId(string itemId)
+    {
+        return IsElectronicTrayId(itemId) ? ModuleCrafterIds.Electronic : itemId;
+    }
+
     public static bool IsCraftMaterial(string itemId)
     {
         if (string.IsNullOrEmpty(itemId))
@@ -765,6 +776,7 @@ public static class ModuleCrafterRules
         }
 
         return itemId == ModuleCrafterIds.Electronic
+            || IsElectronicTrayId(itemId)
             || itemId == ModuleCrafterIds.NeuralCapped
             || itemId == ModuleCrafterIds.NeuralUncapped
             || itemId == ModuleCrafterIds.RefundTicket

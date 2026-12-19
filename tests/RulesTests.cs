@@ -289,6 +289,10 @@ internal static class RulesTests
         AssertEqual(false, ModuleCrafterRules.IsCraftMaterial(ModuleCrafterIds.Machine));
         AssertEqual(false, ModuleCrafterRules.IsCraftMaterial("storage_crate"));
         AssertEqual(false, ModuleCrafterRules.IsCraftMaterial(null));
+        AssertEqual(true, ModuleCrafterRules.IsCraftMaterial(ModuleCrafterIds.ElectronicTray));
+        AssertEqual(true, ModuleCrafterRules.IsElectronicTrayId(ModuleCrafterIds.ElectronicTray));
+        AssertEqual(ModuleCrafterIds.Electronic, ModuleCrafterRules.EffectiveElectronicMaterialId(ModuleCrafterIds.ElectronicTray));
+        AssertEqual(ModuleCrafterIds.Electronic, ModuleCrafterRules.EffectiveElectronicMaterialId(ModuleCrafterIds.Electronic));
     }
 
 

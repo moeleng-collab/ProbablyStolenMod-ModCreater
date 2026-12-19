@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.3 — 2026-12-15
+
+- 模组制造机材料格现在可以直接放入电子元件托盘 `common_electronic_tray`。该兼容不加设置开关，默认始终生效。托盘内的数量与散件普通电子元件一起计入配方；开造时托盘留在材料格并锁定，不会整盘被拿走。完工，或失败且不返还材料时，按配方需要的数量用 `MaterialCompactorHelper.ConsumeUnit` 扣次，扣到 0 时按原版销毁空托盘。取消，或失败后返还材料时，托盘数量不变。
+- 修复双击废金属压块 `compacted_scrap_metal` 时大量生成废金属、填满柜台、仓库和展示区，且压块数量不减少的问题。原因是熔炉产出加成在 `GraphUtils.EmporiumTryAdd` 的后置逻辑中，对不是机器的库存父物体调用 `MachineHelper.GetModules`，抛出 `InvalidCastException`。现在只有父物体是标准机器时才应用熔炉加成，读取模组格时类型不匹配会跳过，后置逻辑也不再把异常抛回 `EmporiumTryAdd`。用户已在游戏中确认此问题修复。
+- 版本号由 3.0.2 升为 3.0.3。本包供用户自行上传到 Steam Workshop，本次未上传。
+
 ## 3.0.2 — 2026-12-13
 
 - 适配游戏 1.0.1.5 扫描器 5：去掉已禁用的映射／反射权限 `reflection-external`，清单改为 `<Capabilities />`。蒸发器补丁改为用 `AccessTools.TypeByName` 的字面量类型名定位质量上限闭包，蒸发器强化后的质量上限不变（仍为 `100 + SoftCapOverflow`）。

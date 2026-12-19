@@ -1,6 +1,19 @@
 
 # ModuleCrafter validation (current)
 
+## 3.0.3 release package (2026-12-15 Asia/Shanghai)
+
+- Version bumped from 3.0.2 to 3.0.3: manifest ModVersion, AssemblyFileVersion 3.0.3.0, AssemblyInformationalVersion 3.0.3, AssemblyVersion 3.0.3.0, README current version, CHANGELOG 3.0.3 section.
+- Package includes electronic tray compatibility (common_electronic_tray accepted by the material slot, always on, no settings toggle; tray units count toward recipes and are consumed with MaterialCompactorHelper.ConsumeUnit; cancel/refund keeps tray count) and the compacted_scrap_metal double-click flood fix (ModuleCrafterFurnaceOutputPatch no longer calls MachineHelper.GetModules on non-machine parents). User confirmed the double-click fix in game (2026-12-15).
+- Previous release backed up to release/ModuleCrafter-3.0.2-backup (581 files, 529,335 bytes, DLL SHA256 68735D2A02BD0C5490F3658FEDEC3A7BC7DA6E647AB220AE41DCEB6AE286CC45). release/ModuleCrafter-3.0.2.zip kept unchanged.
+- python Modding/ModuleCrafter/run_tests.py: All rules assertions passed.
+- python Modding/ModuleCrafter/build.py (release): installed to Mods/ModuleCrafter.
+- Release directory release/ModuleCrafter: 581 files, 531,383 bytes, manifest + DLL + Textures + Sounds. No debug.on, PDB, source or docs. Textures and Sounds identical to 3.0.2.
+- Release, build and installed DLL are byte-identical, 164,864 bytes, SHA256 2E9E09AE89D240ECF320E1D0F237F61FD7B0EBB2AEB0AB2B81EBD7CDCADA3111. Assembly version 3.0.3.0, file version 3.0.3.0, product version 3.0.3.
+- Release manifest ModVersion 3.0.3, ID module_crafter, <Capabilities />, GameVersions 0.46D (unchanged, same as 3.0.2).
+- Scanner on build DLL: Error: <none>, Refused: False, MethodsScanned: 525, Capabilities: <none>, HardFlags: 0, Findings: 0.
+- Zip release/ModuleCrafter-3.0.3.zip: root ModuleCrafter/, 581 entries, 532,798 bytes, SHA256 DCBD5A0A90C2226C2075112D7C6982BECA35322884E41F4075387CA9486BB22F, written 2026-12-15 17:40:56 Asia/Shanghai. Created the same way as 3.0.2 was reproduced: Python zipfile, ZIP_DEFLATED default level, entries sorted by ordinal path.
+- Not uploaded, not committed, not pushed. Electronic tray insertion and consumption in game were not observed by the agent.
 Date: 2026-12-13 Asia/Shanghai
 
 ## 3.0.2 release package (2026-12-13 Asia/Shanghai)
@@ -262,3 +275,10 @@ Compilation, pure-rule assertions, asset presence and scanner output do not prov
 6. Chinese/English layout and legacy 1.0 crafting, cancellation, refund, morning-report and machine-targeting regressions.
 
 Version 2.1.6 was uploaded to the existing public Workshop item without changing its visibility. Git commit and push state are recorded by the repository history.
+
+## Compacted scrap double-click flood (ModuleCrafter furnace postfix)
+
+- **Status:** fixed in source; gameplay retest pending after full game restart.
+- **Cause:** `ModuleCrafterFurnaceOutputPatch` called `MachineHelper.GetModules` on non-machine inventory parents when `scrap_metal` was placed via `EmporiumTryAdd`, throwing `InvalidCastException`, blocking `TakeOneOut.RemoveUnit` and `ItemMouseDoubleClickHandler.OnEventReset`.
+- **Fix:** require `STANDARD_MACHINE_TAG`, safe `as GameGridInventory` module bay lookup, try/catch around postfix.
+- **Docs:** `docs/features/furnace-output-emporium-guard.md`, `docs/technical/furnace-output-emporium-guard.md`.

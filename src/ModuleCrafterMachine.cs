@@ -17,6 +17,7 @@ public static class ModuleCrafterMachine
     public const string KindTag = "MODULE_CRAFTER_KIND_TAG";
     public const string SuccessTag = "MODULE_CRAFTER_SUCCESS_TAG";
     public const string LockedInputTag = "MODULE_CRAFTER_LOCKED_INPUT_TAG";
+    public const string TrayConsumeCountTag = "MODULE_CRAFTER_TRAY_CONSUME_INT";
     public const string RefundTag = "MODULE_CRAFTER_REFUND_TAG";
     public const string VariantTag = "MODULE_CRAFTER_RECIPE_VARIANT";
 
@@ -57,6 +58,7 @@ public static class ModuleCrafterMachine
             }
 
             MachineHelper.OnLoad(item);
+            BindMaterialsFilter(MachineHelper.GetSlot(item, MaterialsSlotIndex) as GameGridInventory);
             SyncPowerDraw(item, MachineHelper.GetSlot(item, OutputSlotIndex) as GameSlotInventory);
             foreach (GameItem child in SlotItems(MachineHelper.GetSlot(item, ChipSlotIndex)))
             {
@@ -188,8 +190,7 @@ public static class ModuleCrafterMachine
 
         chip.mayInventoryAddItemFunc = (GameItem item, GameInventory inventory) =>
             item != null && ModuleCrafterIds.TryGetChipKind(item.identifier, out ModuleCrafterChipKind kind);
-        materials.mayInventoryAddItemFunc = (GameItem item, GameInventory inventory) =>
-            item != null && ModuleCrafterRules.IsCraftMaterial(item.identifier);
+        BindMaterialsFilter(materials);
         output.mayInventoryAddItemFunc = (GameItem _, GameInventory _) => false;
         held.mayInventoryAddItemFunc = (GameItem _, GameInventory _) => false;
         legacyEnhancement.mayInventoryAddItemFunc = (GameItem _, GameInventory _) => false;
@@ -775,7 +776,13 @@ public static class ModuleCrafterMachine
         List<string> ids = new List<string>();
         foreach (GameItem item in ExpandedSlotItems(materials))
         {
-            ids.Add(item.identifier);
+            string id = item.identifier;
+            if (ModuleCrafterRules.IsElectronicTrayId(id))
+            {
+                id = ModuleCrafterIds.Electronic;
+            }
+
+            ids.Add(id);
         }
 
         return ModuleCrafterRules.PlanMaterials(kind, ids, variant);
@@ -786,7 +793,7 @@ public static class ModuleCrafterMachine
         List<GameItem> result = new List<GameItem>();
         foreach (GameItem item in SlotItems(inventory))
         {
-            int count = item.identifier == ModuleCrafterExpansion.UniversalComponent ? Math.Max(0, item.unitCount) : 1;
+            int count = GetExpandedUnitCount(item);
             for (int i = 0; i < count; i++)
             {
                 result.Add(item);
@@ -794,6 +801,26 @@ public static class ModuleCrafterMachine
         }
 
         return result;
+    }
+
+    private static int GetExpandedUnitCount(GameItem item)
+    {
+        if (item == null)
+        {
+            return 0;
+        }
+
+        if (item.identifier == ModuleCrafterExpansion.UniversalComponent)
+        {
+            return Math.Max(0, item.unitCount);
+        }
+
+        if (ModuleCrafterRules.IsElectronicTrayId(item.identifier))
+        {
+            return Math.Max(0, MaterialCompactorHelper.GetCount(item));
+        }
+
+        return 1;
     }
 
     private static void LockPlannedMaterials(GameGridInventory materials, ModuleCrafterMaterialPlan plan)
@@ -907,10 +934,44 @@ public static class ModuleCrafterMachine
         List<GameItem> doomed = new List<GameItem>();
         foreach (GameItem item in SlotItems(materials))
         {
-            if (item != null && item.IsTag(LockedInputTag))
+            if (item == null || !item.IsTag(LockedInputTag))
             {
-                doomed.Add(item);
+                continue;
             }
+
+            if (item.IsTag(TrayConsumeCountTag)
+                && ModuleCrafterRules.IsElectronicTrayId(item.identifier))
+            {
+                int units = Math.Max(0, item.GetTagReadonly(TrayConsumeCountTag).GetInt());
+                ModuleCrafterMod.LogMsg(
+                    "Consume tray units id=" + item.identifier + " units=" + units
+                    + " before=" + MaterialCompactorHelper.GetCount(item));
+                bool destroyed = false;
+                for (int i = 0; i < units; i++)
+                {
+                    int before = MaterialCompactorHelper.GetCount(item);
+                    MaterialCompactorHelper.ConsumeUnit(item);
+                    if (before <= 1)
+                    {
+                        destroyed = true;
+                        break;
+                    }
+                }
+
+                if (!destroyed)
+                {
+                    item.DisableTag(TrayConsumeCountTag);
+                    item.DisableTag(LockedInputTag);
+                    if (GeneralHelper.IsItemLocked(item))
+                    {
+                        GeneralHelper.UnlockItem(item);
+                    }
+                }
+
+                continue;
+            }
+
+            doomed.Add(item);
         }
 
         GeneralHelper.DestroyGameItems(doomed);
@@ -936,6 +997,11 @@ public static class ModuleCrafterMachine
             if (item == null)
             {
                 continue;
+            }
+
+            if (item.IsTag(TrayConsumeCountTag))
+            {
+                item.DisableTag(TrayConsumeCountTag);
             }
 
             if (item.IsTag(LockedInputTag))
@@ -1093,6 +1159,24 @@ public static class ModuleCrafterMachine
                 continue;
             }
 
+            if (ModuleCrafterRules.IsElectronicTrayId(item.identifier))
+            {
+                int previous = item.IsTag(TrayConsumeCountTag)
+                    ? Math.Max(0, item.GetTagReadonly(TrayConsumeCountTag).GetInt())
+                    : 0;
+                int total = previous + pair.Value;
+                item.ModifyTag(TrayConsumeCountTag, delegate(TagState state)
+                {
+                    state.Enable().SetInt(total);
+                });
+                GeneralHelper.LockItem(item);
+                item.EnableTag(LockedInputTag);
+                ModuleCrafterMod.LogMsg(
+                    "Tray stash units id=" + item.identifier + " add=" + pair.Value + " total=" + total
+                    + " remaining=" + MaterialCompactorHelper.GetCount(item));
+                continue;
+            }
+
             if (item.identifier != ModuleCrafterExpansion.UniversalComponent)
             {
                 if (!TryMoveInto(held, item))
@@ -1151,6 +1235,18 @@ public static class ModuleCrafterMachine
                 ModuleCrafterMod.LogMsg("A cancelled material could not return to the bay; sent to shop inventory.");
             }
         }
+    }
+
+
+    private static void BindMaterialsFilter(GameGridInventory materials)
+    {
+        if (materials == null)
+        {
+            return;
+        }
+
+        materials.mayInventoryAddItemFunc = (GameItem item, GameInventory inventory) =>
+            item != null && ModuleCrafterRules.IsCraftMaterial(item.identifier);
     }
 
     private static bool MayRouteOntoMachine(GameItem incoming, GameItem machine)

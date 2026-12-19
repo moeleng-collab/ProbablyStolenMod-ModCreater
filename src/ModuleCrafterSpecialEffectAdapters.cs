@@ -381,67 +381,98 @@ internal static class ModuleCrafterFurnaceOutputPatch
 {
     private static void Postfix(GraphNodeStorage currentNode, GameItem item)
     {
-        if (ModuleCrafterSpecialEffectAdapters.addingFurnaceBonus
-            || !(currentNode is GameInventory inventory) || item == null)
+        // Must never throw: an exception here aborts EmporiumTryAdd callers such as
+        // MaterialCompactorHelper.TakeOneOut before RemoveUnit, and also prevents
+        // ItemMouseDoubleClickHandler.OnEventReset, so double-clicking compacted
+        // scrap metal unpacks every frame until counter/warehouse/showcase are full.
+        try
         {
-            return;
-        }
-
-        GameItem machine = inventory.GetParentItem();
-        if (machine == null || StoreStation.Instance == null)
-        {
-            return;
-        }
-
-        string key = ModuleCrafterSpecialEffectAdapters.DayKey(machine);
-        if (item.identifier == "metal_ingot")
-        {
-            foreach (GameItem module in MachineHelper.GetModules(machine))
+            if (ModuleCrafterSpecialEffectAdapters.addingFurnaceBonus
+                || !(currentNode is GameInventory inventory) || item == null)
             {
-                if (module.identifier != "furnace_module_blast")
-                {
-                    continue;
-                }
+                return;
+            }
 
-                var effect = ModuleCrafterSpecialEffectAdapters.Effect(module);
-                if (effect.RemovePurityPenalty)
+            if (item.identifier != "metal_ingot" && item.identifier != "scrap_metal")
+            {
+                return;
+            }
+
+            GameItem machine = inventory.GetParentItem();
+            if (machine == null || StoreStation.Instance == null)
+            {
+                return;
+            }
+
+            // GetModules hard-casts body storage 1 to GameGridInventory. Parents of
+            // ordinary store inventories are not machines, so that cast throws.
+            if (!machine.IsTag("STANDARD_MACHINE_TAG"))
+            {
+                return;
+            }
+
+            GameGridInventory moduleGrid = MachineHelper.GetBodyStorage(machine, 1) as GameGridInventory;
+            if (moduleGrid == null || moduleGrid.childItems == null)
+            {
+                return;
+            }
+
+            string key = ModuleCrafterSpecialEffectAdapters.DayKey(machine);
+            if (item.identifier == "metal_ingot")
+            {
+                foreach (GameItem module in moduleGrid.childItems)
                 {
-                    string purity = IngotPurityHelper.GetPurity(item);
-                    if (!string.IsNullOrEmpty(purity))
+                    if (module == null || module.identifier != "furnace_module_blast")
                     {
-                        IngotPurityHelper.SetPurity(item, IngotPurityHelper.GetPurityConst(purity, 1));
+                        continue;
+                    }
+
+                    var effect = ModuleCrafterSpecialEffectAdapters.Effect(module);
+                    if (effect.RemovePurityPenalty)
+                    {
+                        string purity = IngotPurityHelper.GetPurity(item);
+                        if (!string.IsNullOrEmpty(purity))
+                        {
+                            IngotPurityHelper.SetPurity(item, IngotPurityHelper.GetPurityConst(purity, 1));
+                        }
+                    }
+
+                    if (effect.OutputBonus >= 3 && ModuleCrafterSpecialEffectAdapters.FurnaceDailyBonuses.Add(key))
+                    {
+                        GameItem extra = DirectoryMaster.Item("metal_ingot");
+                        if (extra != null)
+                        {
+                            IngotPurityHelper.SetPurity(extra, IngotPurityHelper.GetPurity(item));
+                            AddBonus(currentNode, extra);
+                        }
                     }
                 }
-
-                if (effect.OutputBonus >= 3 && ModuleCrafterSpecialEffectAdapters.FurnaceDailyBonuses.Add(key))
+            }
+            else
+            {
+                foreach (GameItem module in moduleGrid.childItems)
                 {
-                    GameItem extra = DirectoryMaster.Item("metal_ingot");
-                    if (extra != null)
+                    if (module == null || module.identifier != "furnace_module_junk")
                     {
-                        IngotPurityHelper.SetPurity(extra, IngotPurityHelper.GetPurity(item));
-                        AddBonus(currentNode, extra);
+                        continue;
+                    }
+
+                    int bonus = ModuleCrafterSpecialEffectAdapters.Effect(module).OutputBonus - 4;
+                    if (bonus > 0 && ModuleCrafterSpecialEffectAdapters.FurnaceDailyBonuses.Add(key))
+                    {
+                        for (int i = 0; i < bonus; i++)
+                        {
+                            AddBonus(currentNode, DirectoryMaster.Item("scrap_metal"));
+                        }
                     }
                 }
             }
         }
-        else if (item.identifier == "scrap_metal")
+        catch (Exception exception)
         {
-            foreach (GameItem module in MachineHelper.GetModules(machine))
-            {
-                if (module.identifier != "furnace_module_junk")
-                {
-                    continue;
-                }
-
-                int bonus = ModuleCrafterSpecialEffectAdapters.Effect(module).OutputBonus - 4;
-                if (bonus > 0 && ModuleCrafterSpecialEffectAdapters.FurnaceDailyBonuses.Add(key))
-                {
-                    for (int i = 0; i < bonus; i++)
-                    {
-                        AddBonus(currentNode, DirectoryMaster.Item("scrap_metal"));
-                    }
-                }
-            }
+            ModuleCrafterMod.LogMsg(
+                "Furnace output bonus skipped after EmporiumTryAdd: "
+                + exception.GetType().Name + ": " + exception.Message);
         }
     }
 
